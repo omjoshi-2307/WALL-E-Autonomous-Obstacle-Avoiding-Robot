@@ -18,6 +18,8 @@ void turnLeft();
 
 #include "../code.cpp"
 
+std::vector<MotorRunCall> motorRunCalls;
+
 void verifyScan(int angle, int expectedDistance) {
   servoWrites.clear();
   delayCalls.clear();
@@ -30,9 +32,48 @@ void verifyScan(int angle, int expectedDistance) {
   assert((delayCalls == std::vector<unsigned long>{500, 70, 100, 100}));
 }
 
+void verifyMotorCommands(const std::vector<MotorRunCall>& expected) {
+  assert(motorRunCalls.size() == expected.size());
+  for (std::size_t i = 0; i < expected.size(); ++i) {
+    assert(motorRunCalls[i].channel == expected[i].channel);
+    assert(motorRunCalls[i].command == expected[i].command);
+  }
+}
+
+void verifyTurnRight() {
+  motorRunCalls.clear();
+  delayCalls.clear();
+  turnRight();
+  verifyMotorCommands({
+      {1, FORWARD}, {2, FORWARD}, {3, BACKWARD}, {4, BACKWARD},
+      {1, FORWARD}, {2, FORWARD}, {3, FORWARD}, {4, FORWARD},
+  });
+  assert((delayCalls == std::vector<unsigned long>{500}));
+}
+
+void verifyTurnLeft() {
+  motorRunCalls.clear();
+  delayCalls.clear();
+  turnLeft();
+  verifyMotorCommands({
+      {1, BACKWARD}, {2, BACKWARD}, {3, FORWARD}, {4, FORWARD},
+      {1, FORWARD}, {2, FORWARD}, {3, FORWARD}, {4, FORWARD},
+  });
+  assert((delayCalls == std::vector<unsigned long>{500}));
+}
+
+void verifyMoveStop() {
+  motorRunCalls.clear();
+  moveStop();
+  verifyMotorCommands({{1, RELEASE}, {2, RELEASE}, {3, RELEASE}, {4, RELEASE}});
+}
+
 int main() {
   verifyScan(50, 42);
   verifyScan(170, 42);
   verifyScan(170, 0);
-  std::cout << "servo scan host regression tests passed (3 cases)\n";
+  verifyTurnRight();
+  verifyTurnLeft();
+  verifyMoveStop();
+  std::cout << "robot control host regression tests passed (6 cases)\n";
 }
